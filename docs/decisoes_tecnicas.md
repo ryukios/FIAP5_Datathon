@@ -24,7 +24,7 @@
 |---|---|---|
 | G1 | `fato_aluno_ano`: colunas de negócio (`nivel_defasagem`, `fase_label`, `tipo_escola`, `anos_no_programa`, `avaliado`) | Linguagem do gestor e menos ambiguidade para o Genie |
 | G2 | `nivel_defasagem` a partir do IAN (10 / 5 / 2,5) | Regra oficial do PEDE |
-| G3 | `fato_trajetoria`: self-join por `ra` com o ano seguinte (LEFT JOIN) | Medir evolução, movimento de Pedra e permanência |
+| G3 | `fato_trajetoria`: self-join por `ra` com o ano seguinte (LEFT JOIN), apenas pares 2022→2023 e 2023→2024 | Medir evolução, movimento de Pedra e permanência. O par 2024→2025 é excluído porque o RA de 2025 foi renumerado (R08) |
 | G4 | `dim_indicadores` como tabela | Glossário consultável pelo Genie e pelo dashboard |
 | G5 | `dq_log` com regras e severidade | Evidência de qualidade reproduzível |
 
@@ -36,5 +36,5 @@
 - 13 alunos da turma 7E em 2023 **não** foram marcados como Casa Mágica (o documento só cita 2024→2025). A confirmar com a ONG.
 - IAA e IPV têm alguns valores levemente acima de 10 (ex.: 10,002): mantidos e tratados na checagem de qualidade.
 
-- Permanência 2024→2025 de apenas 53,7% (vs. ~70–75% nos anos anteriores): evasão, formatura ou mudança de RA. A confirmar com a ONG.
+- **RA de 2025 renumerado (RA-1 a RA-1062):** o RA de 2025 não identifica o mesmo aluno de 2024. Entre os RAs repetidos em anos seguidos, o gênero bate em 98% (2022→23) e 100% (2023→24), mas só em 49% (2024→25), o que equivale ao acaso (regra R08). Por isso, trajetória, permanência e coortes usam apenas 2022→2024. Médias e correlações por ano, inclusive de 2025, continuam válidas. A coluna `anos_no_programa` não é afetada (é calculada na própria linha). Recomendação à ONG: manter um RA fixo entre os ciclos ou publicar a correspondência RA antigo → RA novo.
 - Faixas de Pedra são recalculadas a cada ano (média ± desvio do INDE): comparar Pedras entre anos com cautela.
