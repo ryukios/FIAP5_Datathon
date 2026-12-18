@@ -19,6 +19,15 @@
 | S7 | Gênero Menina/Menino → Feminino/Masculino; "Agata" → "Ágata" | Unificar categorias entre anos |
 | S8 | `pedra_ordem` (Quartzo 1 … Topázio 4) | Ordenação e medida de evolução |
 
+## Gold
+| # | Decisão | Motivo |
+|---|---|---|
+| G1 | `fato_aluno_ano`: colunas de negócio (`nivel_defasagem`, `fase_label`, `tipo_escola`, `anos_no_programa`, `avaliado`) | Linguagem do gestor e menos ambiguidade para o Genie |
+| G2 | `nivel_defasagem` a partir do IAN (10 / 5 / 2,5) | Regra oficial do PEDE |
+| G3 | `fato_trajetoria`: self-join por `ra` com o ano seguinte (LEFT JOIN) | Medir evolução, movimento de Pedra e permanência |
+| G4 | `dim_indicadores` como tabela | Glossário consultável pelo Genie e pelo dashboard |
+| G5 | `dq_log` com regras e severidade | Evidência de qualidade reproduzível |
+
 ## Premissas e limitações conhecidas
 - IPP não existe em 2022.
 - `atingiu_pv`, `rec_psicologia` e `destaque_*` só existem em 2022.
@@ -26,3 +35,6 @@
 - INDE nulo em 83 alunos (2023) e 102 (2024): avaliação incompleta.
 - 13 alunos da turma 7E em 2023 **não** foram marcados como Casa Mágica (o documento só cita 2024→2025). A confirmar com a ONG.
 - IAA e IPV têm alguns valores levemente acima de 10 (ex.: 10,002): mantidos e tratados na checagem de qualidade.
+
+- Permanência 2024→2025 de apenas 53,7% (vs. ~70–75% nos anos anteriores): evasão, formatura ou mudança de RA. A confirmar com a ONG.
+- Faixas de Pedra são recalculadas a cada ano (média ± desvio do INDE): comparar Pedras entre anos com cautela.
