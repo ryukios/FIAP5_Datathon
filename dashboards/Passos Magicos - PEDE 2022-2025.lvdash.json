@@ -1,0 +1,1453 @@
+{
+  "datasets": [
+    {
+      "name": "6e160fd4",
+      "displayName": "alunos",
+      "queryLines": [
+        "-- Dataset \"alunos\": 1 linha por aluno por ano, com colunas prontas para os KPIs\r\n",
+        "SELECT\r\n",
+        "  *,\r\n",
+        "  CAST(ano AS STRING)                                   AS ano_txt,          -- ano como texto: eixo X categórico nos gráficos\r\n",
+        "  CASE WHEN ian < 10 THEN 1 ELSE 0 END                  AS flag_defasado,    -- 1 = aluno com defasagem\r\n",
+        "  CASE WHEN pedra IN ('Ametista', 'Topázio') THEN 1\r\n",
+        "       WHEN pedra IS NOT NULL THEN 0 END                AS flag_pedra_alta   -- 1 = Pedra alta (vazio se sem Pedra)\r\n",
+        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "WHERE NOT casa_magica                                   -- Casa Mágica tem INDE com fórmula própria"
+      ]
+    },
+    {
+      "name": "c28e7172",
+      "displayName": "risco",
+      "queryLines": [
+        "-- Dataset \"risco\": regra de priorização (P9), com notas para contexto\r\n",
+        "SELECT\r\n",
+        "  r.*,\r\n",
+        "  CAST(r.ano AS STRING) AS ano_txt,                     -- ano como texto\r\n",
+        "  a.ida, a.ieg, a.ipv                                   -- notas principais do aluno\r\n",
+        "FROM passos_magicos.gold.risco_alunos r\r\n",
+        "JOIN passos_magicos.gold.fato_aluno_ano a\r\n",
+        "  ON a.ra = r.ra AND a.ano = r.ano                      -- mesmo aluno e ano"
+      ]
+    },
+    {
+      "name": "ae2cee66",
+      "displayName": "recomendacoes",
+      "queryLines": [
+        "-- Dataset \"recomendacoes\": matriz de priorização (P11)\r\n",
+        "SELECT * FROM passos_magicos.gold.recomendacoes"
+      ]
+    },
+    {
+      "name": "0e711ef9",
+      "displayName": "alunos_historico",
+      "queryLines": [
+        "-- Dataset para os gráficos de evolução: não é afetado pelo filtro de ano\r\n",
+        "SELECT\r\n",
+        "  CAST(ano AS STRING)                                   AS ano_historico,   -- nome diferente de \"ano_txt\" de propósito\r\n",
+        "  inde,\r\n",
+        "  ida,\r\n",
+        "  CASE WHEN ian < 10 THEN 1 ELSE 0 END                  AS flag_defasado,   -- 1 = com defasagem\r\n",
+        "  CASE WHEN pedra IN ('Ametista', 'Topázio') THEN 1\r\n",
+        "       WHEN pedra IS NOT NULL THEN 0 END                AS flag_pedra_alta  -- 1 = Pedra alta\r\n",
+        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "WHERE NOT casa_magica                                   -- Casa Mágica tem INDE com fórmula própria"
+      ]
+    },
+    {
+      "name": "27912cef",
+      "displayName": "diagnostico",
+      "queryLines": [
+        "-- Dataset da página 2 (Diagnóstico): 1 linha por aluno por ano\r\n",
+        "-- Exclui a Casa Mágica (tem fórmula própria) e as fases 8/9 (quase sem alunos)\r\n",
+        "SELECT\r\n",
+        "  ano,                                        -- usado pelo filtro de ano\r\n",
+        "  genero,\r\n",
+        "  fase_comparavel,\r\n",
+        "  -- Rótulo com número na frente para as fases ficarem na ordem certa\r\n",
+        "  CONCAT(CAST(fase_comparavel AS STRING), ' - ', fase_label) AS fase,\r\n",
+        "  -- Faixa de engajamento (IEG), mesmas faixas da P3\r\n",
+        "  CASE\r\n",
+        "    WHEN ieg < 5   THEN '1. Baixo (<5)'\r\n",
+        "    WHEN ieg < 7   THEN '2. Médio (5-7)'\r\n",
+        "    WHEN ieg < 8.5 THEN '3. Alto (7-8,5)'\r\n",
+        "    WHEN ieg >= 8.5 THEN '4. Muito alto (8,5+)'\r\n",
+        "  END AS faixa_ieg,\r\n",
+        "  -- 1 = superestima (IAA > média de IDA e IEG + 2); IAA = 0 conta como \"não respondeu\" (NULL)\r\n",
+        "  CASE\r\n",
+        "    WHEN iaa > 0 AND ida IS NOT NULL AND ieg IS NOT NULL THEN\r\n",
+        "      CASE WHEN iaa - (ida + ieg) / 2 > 2 THEN 1 ELSE 0 END\r\n",
+        "  END AS flag_superestima,\r\n",
+        "  -- NOVO: 1 = IPS baixo (< 5), mesmo corte da regra de risco (notebook 08)\r\n",
+        "  --       0 = IPS 5 ou mais;  NULL = sem avaliação psicossocial (fica fora da conta)\r\n",
+        "  CASE WHEN ips IS NOT NULL THEN CASE WHEN ips < 5 THEN 1 ELSE 0 END END AS flag_ips_baixo,\r\n",
+        "  inde, ida, ieg, iaa, ips, ipp, ipv, ian\r\n",
+        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "WHERE NOT casa_magica\r\n",
+        "  AND fase_comparavel <= 7;"
+      ]
+    },
+    {
+      "name": "48985c6f",
+      "displayName": "risco_painel",
+      "queryLines": [
+        "-- Dataset da página 3 (Risco e ações): 1 linha por aluno por ano\r\n",
+        "-- Parte da tabela de risco (notebook 08) e traz os indicadores para a lista\r\n",
+        "SELECT\r\n",
+        "  r.ano,                                          -- usado pelo filtro de ano\r\n",
+        "  r.ra,                                           -- só o RA: NUNCA mostrar nomes\r\n",
+        "  -- Rótulo da fase com número na frente para ordenar certo\r\n",
+        "  CONCAT(CAST(f.fase_comparavel AS STRING), ' - ', f.fase_label) AS fase,\r\n",
+        "  r.nivel_risco,                                  -- 1. Baixo / 2. Médio / 3. Alto / Sem avaliação\r\n",
+        "  r.pontuacao_risco,                              -- quantos dos 6 sinais estão ligados\r\n",
+        "  -- 1 = aluno em risco Alto (4 ou mais sinais); facilita contar no gráfico\r\n",
+        "  CASE WHEN r.nivel_risco = '3. Alto' THEN 1 ELSE 0 END AS flag_risco_alto,\r\n",
+        "  -- Lista em texto dos sinais ligados, para a equipe saber POR QUE o aluno está em risco\r\n",
+        "  -- CONCAT_WS junta os textos com \", \" e ignora os vazios (NULL)\r\n",
+        "  CONCAT_WS(', ',\r\n",
+        "    CASE WHEN r.s_engajamento   = 1 THEN 'Engajamento' END,\r\n",
+        "    CASE WHEN r.s_desempenho    = 1 THEN 'Desempenho' END,\r\n",
+        "    CASE WHEN r.s_ponto_virada  = 1 THEN 'Ponto de virada' END,\r\n",
+        "    CASE WHEN r.s_psicossocial  = 1 THEN 'Psicossocial' END,\r\n",
+        "    CASE WHEN r.s_autopercepcao = 1 THEN 'Autopercepção' END,\r\n",
+        "    CASE WHEN r.s_defasagem     = 1 THEN 'Defasagem' END\r\n",
+        "  ) AS sinais_ligados,\r\n",
+        "  r.inde, f.ida, f.ieg, f.ipv, f.ips\r\n",
+        "FROM passos_magicos.gold.risco_alunos r\r\n",
+        "-- Junta com a tabela principal para pegar a fase numérica e os indicadores\r\n",
+        "JOIN passos_magicos.gold.fato_aluno_ano f\r\n",
+        "  ON f.ra = r.ra AND f.ano = r.ano\r\n",
+        "WHERE f.fase_comparavel <= 7;                     -- fases 8/9 quase sem alunos"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "d15210d3",
+      "displayName": "1. Visão Executiva",
+      "layout": [
+        {
+          "widget": {
+            "name": "alunos-avaliados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "count(ra)",
+                      "expression": "COUNT(`ra`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Alunos avaliados",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(ra)",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    },
+                    "abbreviation": "none"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "inde-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "avg(inde)",
+                      "expression": "AVG(`inde`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "INDE médio",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(inde)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ida-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "avg(ida)",
+                      "expression": "AVG(`ida`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "IDA médio"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(ida)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "defasagem",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "avg(flag_defasado)",
+                      "expression": "AVG(`flag_defasado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% com defasagem"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(flag_defasado)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pedras-altas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "avg(flag_pedra_alta)",
+                      "expression": "AVG(`flag_pedra_alta`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% em Pedras altas"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(flag_pedra_alta)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ida-por-ano",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0e711ef9",
+                  "fields": [
+                    {
+                      "name": "ano_historico",
+                      "expression": "`ano_historico`"
+                    },
+                    {
+                      "name": "avg(ida)",
+                      "expression": "AVG(`ida`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "IDA médio por ano"
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "ano_historico",
+                  "displayName": "Ano",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(ida)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "IDA médio",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "defasagem-por-ano",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0e711ef9",
+                  "fields": [
+                    {
+                      "name": "ano_historico",
+                      "expression": "`ano_historico`"
+                    },
+                    {
+                      "name": "avg(flag_defasado)",
+                      "expression": "AVG(`flag_defasado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% de alunos com defasagem"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ano_historico",
+                  "displayName": "Ano",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(flag_defasado)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "% com defasagem",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "pedras-altas-por-ano",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0e711ef9",
+                  "fields": [
+                    {
+                      "name": "ano_historico",
+                      "expression": "`ano_historico`"
+                    },
+                    {
+                      "name": "avg(flag_pedra_alta)",
+                      "expression": "AVG(`flag_pedra_alta`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% em Pedras altas (Ametista + Topázio)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ano_historico",
+                  "displayName": "Ano",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(flag_pedra_alta)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "% Pedras altas",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "inde-por-ano",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0e711ef9",
+                  "fields": [
+                    {
+                      "name": "ano_historico",
+                      "expression": "`ano_historico`"
+                    },
+                    {
+                      "name": "avg(inde)",
+                      "expression": "AVG(`inde`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "INDE médio por ano"
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "ano_historico",
+                  "displayName": "Ano",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(inde)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "INDE médio",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "fbdf2202",
+      "displayName": "2. Diagnóstico",
+      "layout": [
+        {
+          "widget": {
+            "name": "ida-por-fase",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "27912cef",
+                  "fields": [
+                    {
+                      "name": "fase",
+                      "expression": "`fase`"
+                    },
+                    {
+                      "name": "avg(ida)",
+                      "expression": "AVG(`ida`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "IDA médio por fase"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fase",
+                  "displayName": "Fase",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(ida)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "IDA médio",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ida-por-faixa-ieg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "27912cef",
+                  "fields": [
+                    {
+                      "name": "faixa_ieg",
+                      "expression": "`faixa_ieg`"
+                    },
+                    {
+                      "name": "avg(ida)",
+                      "expression": "AVG(`ida`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`faixa_ieg` IS NOT NULL"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "IDA médio por faixa de engajamento (IEG)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "faixa_ieg",
+                  "displayName": "Faixa de engajamento (IEG)",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(ida)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "IDA médio",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "superestimam-por-fase",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "27912cef",
+                  "fields": [
+                    {
+                      "name": "fase",
+                      "expression": "`fase`"
+                    },
+                    {
+                      "name": "avg(flag_superestima)",
+                      "expression": "AVG(`flag_superestima`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% de alunos que superestimam o próprio desempenho"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fase",
+                  "displayName": "Fase",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(flag_superestima)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "% que superestima",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ips-baixo-por-fase",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "27912cef",
+                  "fields": [
+                    {
+                      "name": "fase",
+                      "expression": "`fase`"
+                    },
+                    {
+                      "name": "avg(flag_ips_baixo)",
+                      "expression": "AVG(`flag_ips_baixo`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "% de alunos com IPS baixo (< 5)"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fase",
+                  "displayName": "Fase",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(flag_ips_baixo)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  },
+                  "displayName": "% com IPS baixo",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "925efe60",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "4c77745e",
+            "queries": [
+              {
+                "name": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb576c0d1981b6327803edf27600_ano",
+                "query": {
+                  "datasetName": "27912cef",
+                  "fields": [
+                    {
+                      "name": "ano",
+                      "expression": "`ano`"
+                    },
+                    {
+                      "name": "ano_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb5a17bd1e94ae8f1c400dafc452_ano",
+                "query": {
+                  "datasetName": "48985c6f",
+                  "fields": [
+                    {
+                      "name": "ano",
+                      "expression": "`ano`"
+                    },
+                    {
+                      "name": "ano_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb5112681dbe93e8edbef96036ec_ano",
+                "query": {
+                  "datasetName": "6e160fd4",
+                  "fields": [
+                    {
+                      "name": "ano",
+                      "expression": "`ano`"
+                    },
+                    {
+                      "name": "ano_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "INTEGER",
+                    "values": [
+                      {
+                        "value": "2025"
+                      }
+                    ]
+                  }
+                }
+              },
+              "disallowAll": true,
+              "frame": {
+                "showTitle": true
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ano",
+                    "queryName": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb576c0d1981b6327803edf27600_ano"
+                  },
+                  {
+                    "fieldName": "ano",
+                    "queryName": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb5a17bd1e94ae8f1c400dafc452_ano"
+                  },
+                  {
+                    "fieldName": "ano",
+                    "queryName": "dashboards/01f1fb50c08419d6861f3592caa270f4/datasets/01f1fb5112681dbe93e8edbef96036ec_ano"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "6d924fd7",
+      "displayName": "3. Risco e Ações",
+      "layout": [
+        {
+          "widget": {
+            "name": "risco-alto-por-fase",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "48985c6f",
+                  "fields": [
+                    {
+                      "name": "fase",
+                      "expression": "`fase`"
+                    },
+                    {
+                      "name": "sum(flag_risco_alto)",
+                      "expression": "SUM(`flag_risco_alto`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Alunos em risco Alto por fase (4+ sinais)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "fase",
+                  "displayName": "Fase",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(flag_risco_alto)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 0,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Nº de alunos",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "alunos-risco-alto",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "48985c6f",
+                  "fields": [
+                    {
+                      "name": "ra",
+                      "expression": "`ra`"
+                    },
+                    {
+                      "name": "fase",
+                      "expression": "`fase`"
+                    },
+                    {
+                      "name": "pontuacao_risco",
+                      "expression": "`pontuacao_risco`"
+                    },
+                    {
+                      "name": "sinais_ligados",
+                      "expression": "`sinais_ligados`"
+                    },
+                    {
+                      "name": "inde",
+                      "expression": "`inde`"
+                    },
+                    {
+                      "name": "ida",
+                      "expression": "`ida`"
+                    },
+                    {
+                      "name": "ieg",
+                      "expression": "`ieg`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`nivel_risco` IN ('3. Alto')"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`pontuacao_risco`"
+                    },
+                    {
+                      "direction": "ASC",
+                      "expression": "`inde`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Alunos em risco Alto, por prioridade",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "ra",
+                    "displayName": "RA"
+                  },
+                  {
+                    "fieldName": "fase",
+                    "displayName": "Fase"
+                  },
+                  {
+                    "fieldName": "pontuacao_risco",
+                    "displayName": "Nº de sinais"
+                  },
+                  {
+                    "fieldName": "sinais_ligados",
+                    "columnWidth": 190,
+                    "displayName": "Sinais de alerta"
+                  },
+                  {
+                    "fieldName": "inde",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "type": "number-plain"
+                    },
+                    "displayName": "INDE"
+                  },
+                  {
+                    "fieldName": "ida",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "type": "number-plain"
+                    },
+                    "displayName": "IDA"
+                  },
+                  {
+                    "fieldName": "ieg",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "type": "number-plain"
+                    },
+                    "displayName": "IEG"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  },
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 4
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "matriz-recomendacoes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ae2cee66",
+                  "fields": [
+                    {
+                      "name": "codigo",
+                      "expression": "`codigo`"
+                    },
+                    {
+                      "name": "recomendacao",
+                      "expression": "`recomendacao`"
+                    },
+                    {
+                      "name": "evidencia",
+                      "expression": "`evidencia`"
+                    },
+                    {
+                      "name": "impacto",
+                      "expression": "`impacto`"
+                    },
+                    {
+                      "name": "viabilidade",
+                      "expression": "`viabilidade`"
+                    },
+                    {
+                      "name": "pontuacao",
+                      "expression": "`pontuacao`"
+                    },
+                    {
+                      "name": "prioridade",
+                      "expression": "`prioridade`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`pontuacao`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Matriz de recomendações (impacto × viabilidade)"
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "codigo",
+                    "displayName": "Código"
+                  },
+                  {
+                    "fieldName": "recomendacao",
+                    "displayName": "Recomendação"
+                  },
+                  {
+                    "fieldName": "evidencia",
+                    "displayName": "Evidência"
+                  },
+                  {
+                    "fieldName": "impacto",
+                    "displayName": "Impacto"
+                  },
+                  {
+                    "fieldName": "viabilidade",
+                    "displayName": "Viabilidade"
+                  },
+                  {
+                    "fieldName": "pontuacao",
+                    "displayName": "Pontuação"
+                  },
+                  {
+                    "fieldName": "prioridade",
+                    "displayName": "Prioridade"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 5
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
