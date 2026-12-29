@@ -28,6 +28,17 @@
 | G4 | `dim_indicadores` como tabela | Glossário consultável pelo Genie e pelo dashboard |
 | G5 | `dq_log` com regras e severidade | Evidência de qualidade reproduzível |
 
+## Genie (notebooks 09 e 10)
+| # | Decisão | Motivo |
+|---|---|---|
+| GN1 | Descrições de tabelas e colunas gravadas no Unity Catalog (`COMMENT`), não só na tela do Genie | Contexto versionado e reproduzível; o Genie usa a descrição do catálogo como padrão |
+| GN2 | Chaves primárias e estrangeiras informativas (`ra + ano`) | O Genie transforma as chaves em joins; documenta o modelo |
+| GN3 | View `vw_kpis_ano` como fonte única dos KPIs anuais | Dashboard e Genie dão o mesmo número para a mesma pergunta |
+| GN4 | Ocultar `fase_num` no espaço Genie | Numeração de 2025 diferente; evita comparar fases erradas entre anos |
+| GN5 | 13 perguntas de validação, 3 delas armadilhas (RA 2025, IPP 2022, Pedra × fase) | Medir se o Genie recusa ou esclarece quando a base não permite responder |
+| GN6 | Tabela `genie_validacao` atualizada por `MERGE` | Rodar de novo atualiza a referência sem apagar o registro dos testes |
+| GN7 | Pedra usada como vem em cada aba (faixas da ONG em cada ano), sem recalcular pelas faixas de 2025 | Mantém a classificação oficial; a limitação de comparar Pedras entre anos fica documentada |
+
 ## Premissas e limitações conhecidas
 - IPP não existe em 2022.
 - `atingiu_pv`, `rec_psicologia` e `destaque_*` só existem em 2022.
