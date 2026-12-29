@@ -11,7 +11,7 @@
         "  CASE WHEN ian < 10 THEN 1 ELSE 0 END                  AS flag_defasado,    -- 1 = aluno com defasagem\r\n",
         "  CASE WHEN pedra IN ('Ametista', 'Topázio') THEN 1\r\n",
         "       WHEN pedra IS NOT NULL THEN 0 END                AS flag_pedra_alta   -- 1 = Pedra alta (vazio se sem Pedra)\r\n",
-        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "FROM passos_magicos_v2.gold.fato_aluno_ano\r\n",
         "WHERE NOT casa_magica                                   -- Casa Mágica tem INDE com fórmula própria"
       ]
     },
@@ -24,8 +24,8 @@
         "  r.*,\r\n",
         "  CAST(r.ano AS STRING) AS ano_txt,                     -- ano como texto\r\n",
         "  a.ida, a.ieg, a.ipv                                   -- notas principais do aluno\r\n",
-        "FROM passos_magicos.gold.risco_alunos r\r\n",
-        "JOIN passos_magicos.gold.fato_aluno_ano a\r\n",
+        "FROM passos_magicos_v2.gold.risco_alunos r\r\n",
+        "JOIN passos_magicos_v2.gold.fato_aluno_ano a\r\n",
         "  ON a.ra = r.ra AND a.ano = r.ano                      -- mesmo aluno e ano"
       ]
     },
@@ -34,7 +34,7 @@
       "displayName": "recomendacoes",
       "queryLines": [
         "-- Dataset \"recomendacoes\": matriz de priorização (P11)\r\n",
-        "SELECT * FROM passos_magicos.gold.recomendacoes"
+        "SELECT * FROM passos_magicos_v2.gold.recomendacoes"
       ]
     },
     {
@@ -49,7 +49,7 @@
         "  CASE WHEN ian < 10 THEN 1 ELSE 0 END                  AS flag_defasado,   -- 1 = com defasagem\r\n",
         "  CASE WHEN pedra IN ('Ametista', 'Topázio') THEN 1\r\n",
         "       WHEN pedra IS NOT NULL THEN 0 END                AS flag_pedra_alta  -- 1 = Pedra alta\r\n",
-        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "FROM passos_magicos_v2.gold.fato_aluno_ano\r\n",
         "WHERE NOT casa_magica                                   -- Casa Mágica tem INDE com fórmula própria"
       ]
     },
@@ -81,7 +81,7 @@
         "  --       0 = IPS 5 ou mais;  NULL = sem avaliação psicossocial (fica fora da conta)\r\n",
         "  CASE WHEN ips IS NOT NULL THEN CASE WHEN ips < 5 THEN 1 ELSE 0 END END AS flag_ips_baixo,\r\n",
         "  inde, ida, ieg, iaa, ips, ipp, ipv, ian\r\n",
-        "FROM passos_magicos.gold.fato_aluno_ano\r\n",
+        "FROM passos_magicos_v2.gold.fato_aluno_ano\r\n",
         "WHERE NOT casa_magica\r\n",
         "  AND fase_comparavel <= 7;"
       ]
@@ -112,9 +112,9 @@
         "    CASE WHEN r.s_defasagem     = 1 THEN 'Defasagem' END\r\n",
         "  ) AS sinais_ligados,\r\n",
         "  r.inde, f.ida, f.ieg, f.ipv, f.ips\r\n",
-        "FROM passos_magicos.gold.risco_alunos r\r\n",
+        "FROM passos_magicos_v2.gold.risco_alunos r\r\n",
         "-- Junta com a tabela principal para pegar a fase numérica e os indicadores\r\n",
-        "JOIN passos_magicos.gold.fato_aluno_ano f\r\n",
+        "JOIN passos_magicos_v2.gold.fato_aluno_ano f\r\n",
         "  ON f.ra = r.ra AND f.ano = r.ano\r\n",
         "WHERE f.fase_comparavel <= 7;                     -- fases 8/9 quase sem alunos"
       ]

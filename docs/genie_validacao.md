@@ -1,6 +1,6 @@
 # Validação do Genie – registro dos testes
 
-Requisito 3 do Datathon: perguntas testadas no Genie, comparadas com SQL de referência. O SQL completo de cada pergunta está no notebook `10_validacao_genie`, que grava tudo em `passos_magicos.gold.genie_validacao`.
+Requisito 3 do Datathon: perguntas testadas no Genie, comparadas com SQL de referência. O SQL completo de cada pergunta está no notebook `10_validacao_genie`, que grava tudo em `passos_magicos_v2.gold.genie_validacao`.
 
 **Como preencher:** faça cada pergunta no espaço Genie (ou rode os Benchmarks), compare com o resultado de referência abaixo e preencha as três últimas linhas de cada pergunta. Registre o mesmo no `UPDATE` do notebook 10.
 

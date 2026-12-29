@@ -13,7 +13,7 @@ Guia para montar o espaço Genie do Datathon. Cada bloco está pronto para copia
 | Nome | Passos Mágicos – Analista PEDE |
 | Descrição | Pergunte sobre os indicadores educacionais (INDE, IAN, IDA, IEG, IAA, IPS, IPP, IPV), as Pedras, a defasagem, o risco e a permanência dos alunos da Passos Mágicos de 2022 a 2025. |
 | SQL warehouse | Serverless Starter Warehouse (Free Edition) |
-| Tabelas | `passos_magicos.gold.fato_aluno_ano`, `fato_trajetoria`, `risco_alunos`, `dim_indicadores`, `vw_kpis_ano`, `dq_log` |
+| Tabelas | `passos_magicos_v2.gold.fato_aluno_ano`, `fato_trajetoria`, `risco_alunos`, `dim_indicadores`, `vw_kpis_ano`, `dq_log` |
 
 Fora do espaço de propósito: Bronze e Silver (dado não tratado) e `genie_validacao` (é a prova dos testes, não dado de negócio).
 
@@ -126,7 +126,7 @@ Com título igual ao jeito que o gestor pergunta. A última é parametrizada (vi
 ```sql
 SELECT ano, nivel_defasagem, COUNT(*) AS alunos,
        ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY ano), 1) AS pct_no_ano
-FROM passos_magicos.gold.fato_aluno_ano
+FROM passos_magicos_v2.gold.fato_aluno_ano
 GROUP BY ano, nivel_defasagem
 ORDER BY ano, nivel_defasagem
 ```
@@ -137,7 +137,7 @@ SELECT ano_anterior, ano_seguinte, fase_anterior,
        COUNT(delta_ida) AS alunos,
        ROUND(AVG(delta_ida), 2) AS variacao_media_ida,
        ROUND(100.0 * COUNT_IF(delta_ida < 0) / COUNT(delta_ida), 1) AS pct_piorou
-FROM passos_magicos.gold.fato_trajetoria
+FROM passos_magicos_v2.gold.fato_trajetoria
 WHERE permaneceu
 GROUP BY ano_anterior, ano_seguinte, fase_anterior
 HAVING COUNT(delta_ida) >= 30
@@ -149,7 +149,7 @@ ORDER BY ano_anterior, variacao_media_ida
 SELECT CASE WHEN ieg < 5 THEN '1. Baixo (< 5)' WHEN ieg < 7 THEN '2. Médio (5 a 7)'
             WHEN ieg < 8.5 THEN '3. Alto (7 a 8,5)' ELSE '4. Muito alto (≥ 8,5)' END AS faixa_engajamento,
        COUNT(*) AS alunos, ROUND(AVG(ida), 2) AS ida_medio, ROUND(AVG(ipv), 2) AS ipv_medio
-FROM passos_magicos.gold.fato_aluno_ano
+FROM passos_magicos_v2.gold.fato_aluno_ano
 WHERE NOT casa_magica AND ieg IS NOT NULL
 GROUP BY 1
 ORDER BY 1
@@ -159,8 +159,8 @@ ORDER BY 1
 ```sql
 SELECT CASE WHEN t.permaneceu THEN 'Permaneceu' ELSE 'Saiu' END AS situacao_ano_seguinte,
        COUNT(*) AS alunos, ROUND(AVG(a.inde), 2) AS inde, ROUND(AVG(a.ida), 2) AS ida, ROUND(AVG(a.ieg), 2) AS ieg
-FROM passos_magicos.gold.fato_trajetoria t
-JOIN passos_magicos.gold.fato_aluno_ano a ON a.ra = t.ra AND a.ano = t.ano_anterior
+FROM passos_magicos_v2.gold.fato_trajetoria t
+JOIN passos_magicos_v2.gold.fato_aluno_ano a ON a.ra = t.ra AND a.ano = t.ano_anterior
 WHERE NOT a.casa_magica
 GROUP BY 1
 ```
@@ -173,7 +173,7 @@ SELECT r.ra, r.fase_label, r.nivel_risco, r.pontuacao_risco,
          IF(r.s_ponto_virada = 1, 'IPV baixo', NULL), IF(r.s_psicossocial = 1, 'IPS baixo', NULL),
          IF(r.s_autopercepcao = 1, 'Superestima', NULL), IF(r.s_defasagem = 1, 'Defasagem crítica', NULL)
        ) AS sinais_de_alerta
-FROM passos_magicos.gold.risco_alunos r
+FROM passos_magicos_v2.gold.risco_alunos r
 WHERE r.ano = :ano AND r.fase_label = :fase AND r.nivel_risco IN ('3. Alto', '2. Médio')
 ORDER BY r.pontuacao_risco DESC
 ```

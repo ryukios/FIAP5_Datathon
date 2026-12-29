@@ -1,6 +1,6 @@
 # Qualidade dos dados
 
-Regras executadas no notebook `04_qualidade_dados` e gravadas em `passos_magicos.gold.dq_log`.
+Regras executadas no notebook `04_qualidade_dados` e gravadas em `passos_magicos_v2.gold.dq_log`.
 
 | Regra | Descrição | Severidade | Falhas | Base | Status |
 |---|---|---|---|---|---|
